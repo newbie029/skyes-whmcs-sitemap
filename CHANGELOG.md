@@ -4,6 +4,8 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-01
+
 ### Added
 
 - Sitemap index with one child sitemap per feature, split at 50,000 URLs or 50 MB.
