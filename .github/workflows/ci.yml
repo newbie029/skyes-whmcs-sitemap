@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: dom, curl
+      - name: Lint
+        run: find modules tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: SPDX headers
+        run: |
+          missing=$(grep -L 'SPDX-License-Identifier: GPL-3.0-or-later' $(find modules tests -name '*.php') || true)
+          if [ -n "$missing" ]; then echo "Missing SPDX header:"; echo "$missing"; exit 1; fi
+      - name: Tests
+        run: php tests/run.php
