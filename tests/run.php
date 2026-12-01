@@ -87,6 +87,10 @@ check(str_contains($sets[0], '<lastmod>2026-03-04T10:00:00'), 'lastmod W3C');
 check(str_contains($sets[0], '<priority>0.5</priority>') && str_contains($sets[0], '<changefreq>weekly</changefreq>'), 'priority + changefreq');
 $sets = $b->urlsets([['loc' => $base, 'lastmod' => '0000-00-00 00:00:00', 'priority' => '7', 'changefreq' => 'sometimes']]);
 check(!str_contains($sets[0], 'lastmod') && !str_contains($sets[0], 'priority') && !str_contains($sets[0], 'changefreq'), 'invalid optional fields dropped');
+$sets = $b->urlsets([['loc' => $base . 'x', 'priority' => '0.85'], ['loc' => $base . 'y', 'priority' => '1e-1'], ['loc' => $base . 'z', 'priority' => 1]]);
+check(str_contains($sets[0], '<priority>0.85</priority>') && !str_contains($sets[0], '1e-1') && str_contains($sets[0], '<priority>1</priority>'),
+    'priority written as given, exponent form rejected');
+check(wellFormed($sets[0], 'urlset'), 'priority output valid against XSD');
 check(SitemapBuilder::w3c('not a date') === null && SitemapBuilder::w3c('') === null && SitemapBuilder::w3c(null) === null, 'w3c rejects junk');
 check($b->urlsets([]) === [], 'no urls, no files');
 
@@ -212,6 +216,26 @@ check(StaticWriter::owned($dir, ['sitemap.xml'], ['sitemap.xml', 'sitemap-old.xm
 check(StaticWriter::remove($dir, ['../foreign.xml', 'foreign.xml', 'sitemap-old.xml']) === [], 'remove reports nothing left');
 check(!is_file("$dir/foreign.xml"), 'remove deletes only safe names');
 check(glob("$dir/.*.tmp") === [], 'no temp files left');
+
+// publish(): what Runner records as owned in each mode
+$remembered = null;
+$remember = function (array $owned) use (&$remembered) {
+    $remembered = $owned;
+};
+check(StaticWriter::publish($dir, 'static', ['sitemap.xml' => 'd', 'sitemap-kb.xml' => 'e'], ['sitemap.xml'], $remember) === null
+    && $remembered === ['sitemap.xml', 'sitemap-kb.xml'], 'publish static: records written files');
+file_put_contents("$dir/foreign.xml", 'main site');
+$remembered = 'untouched';
+$threw = false;
+try {
+    StaticWriter::publish($dir, 'static', ['foreign.xml' => 'x'], [], $remember);
+} catch (RuntimeException) {
+    $threw = true;
+}
+check($threw && $remembered === 'untouched' && file_get_contents("$dir/foreign.xml") === 'main site',
+    'publish static: refused foreign file is never recorded as ours');
+check(StaticWriter::publish($dir, 'dynamic', [], ['sitemap.xml', 'sitemap-kb.xml'], $remember) === null
+    && $remembered === [] && !is_file("$dir/sitemap.xml") && is_file("$dir/foreign.xml"), 'publish dynamic: removes only our old files');
 array_map('unlink', glob("$dir/*"));
 rmdir($dir);
 

@@ -77,7 +77,8 @@ final class SitemapBuilder
 
     public static function validPriority(mixed $p): bool
     {
-        return is_numeric($p) && (float) $p >= 0 && (float) $p <= 1;
+        // A decimal from 0.0 to 1.0 as written, so it can go into the XML unchanged (no rounding, no "1e-1").
+        return (is_string($p) || is_int($p) || is_float($p)) && preg_match('/^(0(\.\d+)?|1(\.0+)?)$/', (string) $p) === 1;
     }
 
     private function entry(array $url): string
@@ -93,7 +94,7 @@ final class SitemapBuilder
         }
         $priority = $url['priority'] ?? null;
         if (self::validPriority($priority)) {
-            $xml .= '    <priority>' . sprintf('%.1f', (float) $priority) . "</priority>\n";
+            $xml .= "    <priority>$priority</priority>\n";
         }
         return $xml . "  </url>\n";
     }

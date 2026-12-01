@@ -12,6 +12,32 @@ final class StaticWriter
 {
     public const NAME = '/^[a-z0-9-]+\.xml$/';
 
+    /**
+     * Static mode: write the files. Dynamic mode: remove our old static files, which would shadow the rewrite.
+     * $remember receives the names this module owns afterwards; it runs even when the write fails,
+     * so the next run may overwrite what this one left behind.
+     *
+     * @param array<string,string>       $files    name => xml
+     * @param list<string>               $previous names owned before this run
+     * @param callable(list<string>): void $remember
+     * @return ?string warning key, or null
+     */
+    public static function publish(string $dir, string $mode, array $files, array $previous, callable $remember): ?string
+    {
+        if ($mode === 'static') {
+            self::check($dir, array_keys($files), $previous);
+            try {
+                self::write($dir, $files, $previous);
+            } finally {
+                $remember(self::owned($dir, array_keys($files), $previous));
+            }
+            return null;
+        }
+        $left = self::remove($dir, $previous);
+        $remember($left);
+        return $left ? 'warn_stale_static' : null;
+    }
+
     public static function canWrite(string $dir): bool
     {
         return is_dir($dir) && is_writable($dir);

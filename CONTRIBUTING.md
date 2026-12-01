@@ -16,7 +16,7 @@ Issues and pull requests are welcome. By contributing you agree that your work i
 2. Return its items from `WhmcsSources::items()`. Each item needs `type`, `id`, `label` and `loc`; `lastmod` is optional.
 3. If WHMCS can switch the feature off, return a reason key from `WhmcsSources::unavailableReason()`.
 4. Add `feature_<key>` (and any reason key) to every file in `lang/`.
-5. If admins should exclude its items one by one, add the item type to `Admin::LISTABLE` and the feature to the list in `Admin::sources()`.
+5. If admins should exclude its items one by one, add the feature and its item types to `Admin::ITEM_TYPES`.
 
 ## Adding a translation
 

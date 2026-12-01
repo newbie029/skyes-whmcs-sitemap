@@ -4,6 +4,7 @@
 namespace SitemapManager;
 
 use WHMCS\Config\Setting;
+use WHMCS\Database\Capsule;
 
 /**
  * Runs a generation (cron or admin button) and serves cached sitemaps (dynamic mode).
@@ -47,8 +48,11 @@ final class Runner
     /** @return array{status:string,error?:string} status: success|failed|busy */
     public static function run(string $trigger): array
     {
-        $lock = @fopen(sys_get_temp_dir() . '/sitemapmanager-' . md5(self::rootDir()) . '.lock', 'c');
-        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
+        // MySQL named lock: needs no writable folder, works across web servers, freed if the connection drops.
+        // Lock names are server-wide, so the database name keeps two WHMCS installs on one MySQL server apart.
+        $lockName = 'sitemapmanager:' . md5(Capsule::connection()->getDatabaseName());
+        $got = Capsule::selectOne('SELECT GET_LOCK(?, 0) AS l', [$lockName]);
+        if ((int) ($got->l ?? 0) !== 1) {
             return ['status' => 'busy'];
         }
         $start = microtime(true);
@@ -76,23 +80,13 @@ final class Runner
             );
             $counts = $result['counts'];
 
-            if ($mode === 'static') {
-                StaticWriter::check(self::rootDir(), array_keys($result['files']), $previous);
-                try {
-                    StaticWriter::write(self::rootDir(), $result['files'], $previous);
-                } finally {
-                    // Record ownership even if a later step fails, so the next run may overwrite these files.
-                    $owned = StaticWriter::owned(self::rootDir(), array_keys($result['files']), $previous);
-                    Store::saveSettings(['static_files' => json_encode($owned)]);
-                }
-            } else {
-                // Stale static files would shadow the rewrite; keep owning any that could not be deleted.
-                $left = StaticWriter::remove(self::rootDir(), $previous);
-                Store::saveSettings(['static_files' => json_encode($left)]);
-                if ($left) {
-                    $warning = 'warn_stale_static';
-                }
-            }
+            $warning = StaticWriter::publish(
+                self::rootDir(),
+                $mode,
+                $result['files'],
+                $previous,
+                fn (array $owned) => Store::saveSettings(['static_files' => json_encode($owned)]),
+            ) ?? $warning;
             Store::replaceCache($result['files']);
             $settings['effective_mode'] = $mode;
             Store::saveSettings([
@@ -107,8 +101,7 @@ final class Runner
             Store::log($trigger, 'failed', self::ms($start), $counts, $e->getMessage());
             return ['status' => 'failed', 'error' => $e->getMessage()];
         } finally {
-            flock($lock, LOCK_UN);
-            fclose($lock);
+            Capsule::selectOne('SELECT RELEASE_LOCK(?)', [$lockName]);
         }
     }
 

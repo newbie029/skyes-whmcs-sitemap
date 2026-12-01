@@ -9,11 +9,18 @@ namespace SitemapManager;
 final class Admin
 {
     private const TABS = ['dashboard', 'sources', 'custom', 'settings'];
-    /** Item types an admin can exclude one by one. */
-    private const LISTABLE = ['group', 'product', 'announcement', 'kbcat', 'kbarticle', 'downloadcat'];
+    /** Features whose items an admin can exclude one by one, and those item types. */
+    private const ITEM_TYPES = [
+        'store'         => ['group', 'product'],
+        'announcements' => ['announcement'],
+        'knowledgebase' => ['kbcat', 'kbarticle'],
+        'downloads'     => ['downloadcat'],
+    ];
 
     private array $lang;
     private string $link;
+    /** Custom-URL form input to show again after a failed save. */
+    private ?array $draft = null;
 
     public function __construct(array $vars)
     {
@@ -69,7 +76,7 @@ final class Admin
 
             case 'exclusions':
                 // Only replace exclusions for item types that were listed; a list that failed to load keeps its exclusions.
-                $types = array_values(array_intersect((array) ($_POST['shown'] ?? []), self::LISTABLE));
+                $types = array_values(array_intersect((array) ($_POST['shown'] ?? []), array_merge(...array_values(self::ITEM_TYPES))));
                 $keys = array_values(array_filter(
                     (array) ($_POST['exclude'] ?? []),
                     fn ($k) => is_string($k) && preg_match('/^(' . implode('|', $types ?: ['-']) . '):\d+$/', $k),
@@ -80,6 +87,7 @@ final class Admin
             case 'custom':
                 [$rows, $errors] = CustomUrls::parse((string) ($_POST['custom_urls'] ?? ''), Runner::systemUrl());
                 if ($errors) {
+                    $this->draft = ['custom_urls' => (string) ($_POST['custom_urls'] ?? ''), 'patterns' => (string) ($_POST['patterns'] ?? '')];
                     return $this->alert('danger', $this->t('custom_invalid') . '<br>' . implode('<br>', array_map([self::class, 'e'], $errors)));
                 }
                 $patterns = [];
@@ -184,25 +192,25 @@ final class Admin
         $excluded = array_fill_keys(Store::excludedKeys(), true);
         $all = array_fill_keys(array_keys(Features::SUB), true);
         $lists = '';
-        $types = ['store' => ['group', 'product'], 'announcements' => ['announcement'], 'knowledgebase' => ['kbcat', 'kbarticle'], 'downloads' => ['downloadcat']];
-        foreach ($types as $key => $itemTypes) {
+        foreach (self::ITEM_TYPES as $key => $itemTypes) {
             try {
                 $boxes = '';
                 foreach ($source->items($key, $all) as $item) {
-                    if (!in_array($item['type'], self::LISTABLE, true)) {
+                    if (!in_array($item['type'], $itemTypes, true)) {
                         continue;
                     }
                     $k = $item['type'] . ':' . $item['id'];
                     $boxes .= '<div class="checkbox" style="margin:2px 0"><label><input type="checkbox" name="exclude[]" value="' . self::e($k) . '"'
                         . (isset($excluded[$k]) ? ' checked' : '') . '> ' . self::e($item['label']) . ' <small class="text-muted">' . self::e($item['loc']) . '</small></label></div>';
                 }
+                $boxes = $boxes ?: '<p class="text-muted">-</p>';
                 foreach ($itemTypes as $type) {
                     $boxes .= '<input type="hidden" name="shown[]" value="' . $type . '">';
                 }
             } catch (\Throwable $e) {
                 $boxes = $this->alert('danger', self::e($e->getMessage()));
             }
-            $lists .= '<details style="margin-bottom:8px"><summary><strong>' . $this->t('feature_' . $key) . '</strong></summary>' . ($boxes ?: '<p class="text-muted">-</p>') . '</details>';
+            $lists .= '<details style="margin-bottom:8px"><summary><strong>' . $this->t('feature_' . $key) . '</strong></summary>' . $boxes . '</details>';
         }
         return $h . '<h3>' . $this->t('exclude_items') . '</h3><p>' . $this->t('exclude_intro') . '</p>'
             . $this->form('exclusions', $lists . '<button type="submit" class="btn btn-primary">' . $this->t('save') . '</button>');
@@ -210,8 +218,8 @@ final class Admin
 
     private function custom(): string
     {
-        $text = self::e(CustomUrls::format(Store::customRows()));
-        $patterns = self::e(implode("\n", Store::patterns()));
+        $text = self::e($this->draft['custom_urls'] ?? CustomUrls::format(Store::customRows()));
+        $patterns = self::e($this->draft['patterns'] ?? implode("\n", Store::patterns()));
         return $this->form('custom',
             '<h3>' . $this->t('custom_urls') . '</h3><p>' . $this->t('custom_intro') . ' <code>' . self::e(Runner::systemUrl()) . '</code></p>'
             . '<textarea class="form-control" name="custom_urls" rows="10" style="font-family:monospace">' . $text . '</textarea>'
