@@ -22,7 +22,6 @@ final class Features
 
     /** Sub-toggles: include item pages, not only the index/group pages. */
     public const SUB = [
-        'store_products'         => true,
         'announcements_items'    => true,
         'knowledgebase_articles' => true,
     ];

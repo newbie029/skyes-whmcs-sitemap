@@ -11,7 +11,7 @@ final class Admin
     private const TABS = ['dashboard', 'sources', 'custom', 'settings'];
     /** Features whose items an admin can exclude one by one, and those item types. */
     private const ITEM_TYPES = [
-        'store'         => ['group', 'product'],
+        'store'         => ['group'],
         'announcements' => ['announcement'],
         'knowledgebase' => ['kbcat', 'kbarticle'],
         'downloads'     => ['downloadcat'],

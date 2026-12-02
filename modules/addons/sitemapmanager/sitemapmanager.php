@@ -17,7 +17,7 @@ function sitemapmanager_config(): array
     return [
         'name'        => 'Sitemap Manager',
         'description' => 'Generates and serves sitemap.xml for public WHMCS pages.',
-        'version'     => '1.0.1',
+        'version'     => '1.0.2',
         'author'      => 'Aneryan',
         'language'    => 'english',
         'fields'      => [],

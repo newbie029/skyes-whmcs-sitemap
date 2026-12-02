@@ -31,7 +31,7 @@ final class WhmcsSources implements SourceProvider
     {
         return match ($feature) {
             'home'          => $this->home(),
-            'store'         => $this->store($options['store_products'] ?? true),
+            'store'         => $this->store(),
             'domain'        => $this->domain(),
             'announcements' => $this->announcements($options['announcements_items'] ?? true),
             'knowledgebase' => $this->knowledgebase($options['knowledgebase_articles'] ?? true),
@@ -44,45 +44,24 @@ final class WhmcsSources implements SourceProvider
 
     private function home(): array
     {
-        return [
-            $this->page('home', 'Home', $this->systemUrl),
-            $this->page('contact', 'Contact', $this->systemUrl . 'contact.php'), // VERIFY: contact.php in 9.x
-        ];
+        $items = [$this->page('home', 'Home', $this->systemUrl)];
+        // With a contact form department set, contact.php only redirects to submitticket.php (seen on a live 9.x install).
+        // VERIFY: setting name ContactFormDept.
+        if (!Setting::getValue('ContactFormDept')) {
+            $items[] = $this->page('contact', 'Contact', $this->systemUrl . 'contact.php');
+        }
+        return $items;
     }
 
-    private function store(bool $withProducts): \Generator
+    /** Product groups only: /store/<group>/<product> adds the product to the cart and redirects, it is not a page. */
+    private function store(): \Generator
     {
-        // VERIFY: tblproductgroups.hidden is 0/1, slug column exists.
+        // Checked on a live WHMCS 9 install: hidden groups excluded, slug route resolves.
         $groups = Capsule::table('tblproductgroups')->where('hidden', 0)->orderBy('order')->get(['id', 'name', 'slug']);
         foreach ($groups as $g) {
             yield [
                 'type' => 'group', 'id' => $g->id, 'label' => $g->name,
-                'loc'  => $this->route('store-product-group', $g->slug), // VERIFY route name + args
-            ];
-        }
-        if (!$withProducts) {
-            return;
-        }
-        // VERIFY: product slugs live in tblproducts_slugs (product_id, group_slug, slug, active);
-        // tblproducts.hidden / retired are 0/1; tblproducts.updated_at exists.
-        $products = Capsule::table('tblproducts as p')
-            ->join('tblproducts_slugs as s', 's.product_id', '=', 'p.id')
-            ->join('tblproductgroups as g', 'g.id', '=', 'p.gid')
-            ->where('s.active', 1)
-            ->where('p.hidden', 0)
-            ->where('p.retired', 0)
-            ->where('g.hidden', 0)
-            ->orderBy('p.id')
-            ->get(['p.id', 'p.name', 'p.updated_at', 's.group_slug', 's.slug']);
-        $done = [];
-        foreach ($products as $p) {
-            if (isset($done[$p->id])) {
-                continue;
-            }
-            $done[$p->id] = true;
-            yield [
-                'type' => 'product', 'id' => $p->id, 'label' => $p->name, 'lastmod' => $p->updated_at,
-                'loc'  => $this->route('store-product-product', $p->group_slug, $p->slug), // VERIFY route name + args
+                'loc'  => $this->route('store-product-group', $g->slug),
             ];
         }
     }

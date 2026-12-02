@@ -76,7 +76,7 @@ check($f['home']['enabled'] && !$f['serverstatus']['enabled'] && !$f['downloads'
 $f = Features::resolve(['feature.home' => '0', 'feature.downloads' => '1', 'priority.home' => '2', 'changefreq.home' => 'bogus']);
 check(!$f['home']['enabled'] && $f['downloads']['enabled'], 'feature toggles from settings');
 check($f['home']['priority'] === '1.0' && $f['home']['changefreq'] === 'weekly', 'invalid priority/changefreq fall back to defaults');
-check(Features::subOptions(['sub.store_products' => '0'])['store_products'] === false, 'sub-toggle off');
+check(Features::subOptions(['sub.announcements_items' => '0'])['announcements_items'] === false, 'sub-toggle off');
 
 // --- SitemapBuilder
 $b = new SitemapBuilder();

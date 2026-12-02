@@ -4,6 +4,13 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-03
+
+### Fixed
+
+- Product URLs (`/store/<group>/<product>`) are no longer listed: in WHMCS 9 they add the product to the cart and redirect, so they are not indexable pages. The "Product pages" option is removed; product group pages stay.
+- `contact.php` is left out when a contact form department is set, because WHMCS then redirects it to the ticket form.
+
 ## [1.0.1] - 2026-12-02
 
 ### Fixed

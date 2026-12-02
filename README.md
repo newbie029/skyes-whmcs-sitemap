@@ -1,6 +1,6 @@
 # Sitemap Manager for WHMCS
 
-Generates and serves `sitemap.xml` for the public pages of a WHMCS 9.x installation: home and contact, store groups and products, domain pages, announcements, knowledgebase, server status, downloads, and your own custom URLs.
+Generates and serves `sitemap.xml` for the public pages of a WHMCS 9.x installation: home and contact, store product groups, domain pages, announcements, knowledgebase, server status, downloads, and your own custom URLs.
 
 Free and open source under GPL-3.0-or-later. No licence key, no encoded files, no phone-home.
 
@@ -41,7 +41,7 @@ Each feature can be switched on or off in **Sources**:
 | Feature | Default |
 | --- | --- |
 | Home & contact | On |
-| Store (groups, optionally products) | On |
+| Store (product groups) | On |
 | Domains (register, transfer, pricing) | On, off automatically when both are disabled in WHMCS |
 | Announcements (index, optionally each post) | On |
 | Knowledgebase (categories, optionally articles) | On |
@@ -49,7 +49,7 @@ Each feature can be switched on or off in **Sources**:
 | Downloads | Off |
 | Custom URLs | On |
 
-Hidden and retired products, hidden product groups, hidden KB categories, private KB articles, unpublished announcements and translations are never included. Single items can be excluded in **Sources**, and URL patterns with `*` wildcards in **Custom URLs & exclusions**.
+Hidden product groups, hidden KB categories, private KB articles, unpublished announcements and translations are never included. Single items can be excluded in **Sources**, and URL patterns with `*` wildcards in **Custom URLs & exclusions**.
 
 ## Development
 
