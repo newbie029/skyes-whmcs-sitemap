@@ -12,6 +12,7 @@ use WHMCS\Database\Capsule;
 final class Runner
 {
     public const MODULE = 'sitemapmanager';
+    public const VERSION = '1.1.0';
 
     public static function systemUrl(): string
     {
@@ -89,12 +90,34 @@ final class Runner
             )]);
             Store::replaceCache($result['files']);
             $settings['effective_mode'] = $mode;
+            $public = self::publicUrls($settings);
+
+            // Optional: keep our "Sitemap:" line in robots.txt. A failure here only warns; the sitemap is already published.
+            $robots = [];
+            if (($settings['robots_auto'] ?? '0') === '1') {
+                try {
+                    $path = Robots::path(self::rootDir(), $sys) ?? throw new \RuntimeException('robots.txt location unknown');
+                    // No file but the domain still serves a robots.txt (e.g. WordPress builds one): creating a file would replace it.
+                    if (!is_file($path) && self::robotsStatus($public) !== 'absent') {
+                        throw new \RuntimeException('robots.txt is served by another application');
+                    }
+                    $current = Robots::read($path);
+                    $new = Robots::withSitemap($current, $public[0], $settings['robots_added'] ?? '');
+                    if ($new !== $current) {
+                        Robots::save($path, $new);
+                    }
+                    $robots = ['robots_added' => $public[0]];
+                } catch (\RuntimeException) {
+                    $warnings[] = 'warn_robots_not_writable';
+                }
+            }
+
             Store::saveSettings([
                 'effective_mode' => $mode,
                 'warning'        => implode(',', $warnings), // comma-separated lang keys
                 'skipped'        => json_encode($result['skipped']),
-                'robots_status'  => self::robotsStatus(self::publicUrls($settings)),
-            ]);
+                'robots_status'  => self::robotsStatus($public),
+            ] + $robots);
             Store::log($trigger, 'success', self::ms($start), $counts, null);
             return ['status' => 'success'];
         } catch (\Throwable $e) {
@@ -125,7 +148,7 @@ final class Runner
     /**
      * PRD F-23: does the domain's robots.txt list the sitemap?
      * @param list<string> $urls acceptable sitemap URLs
-     * @return string ok|missing|unreachable
+     * @return string ok|missing|absent|unreachable
      */
     public static function robotsStatus(array $urls): string
     {
@@ -140,16 +163,9 @@ final class Runner
         $code = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         curl_close($ch);
         if (!is_string($body) || $code !== 200) {
-            return $code === 404 ? 'missing' : 'unreachable';
+            return $code === 404 ? 'absent' : 'unreachable';
         }
-        return self::robotsListsSitemap($body, $urls) ? 'ok' : 'missing';
-    }
-
-    /** @param list<string> $urls */
-    public static function robotsListsSitemap(string $robots, array $urls): bool
-    {
-        preg_match_all('/^\s*sitemap\s*:\s*(\S+)/im', $robots, $m);
-        return (bool) array_intersect($m[1], $urls);
+        return Robots::listsSitemap($body, $urls) ? 'ok' : 'missing';
     }
 
     private static function ms(float $start): int

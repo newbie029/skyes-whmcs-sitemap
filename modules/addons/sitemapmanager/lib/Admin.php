@@ -4,11 +4,11 @@
 namespace SitemapManager;
 
 /**
- * Admin page (PRD "UI admin"): Dashboard, Sources, Custom URLs & exclusions, Settings.
+ * Admin page (PRD "UI admin"): Dashboard, Sources, Custom URLs & exclusions, robots.txt, Settings.
  */
 final class Admin
 {
-    private const TABS = ['dashboard', 'sources', 'custom', 'settings'];
+    private const TABS = ['dashboard', 'sources', 'custom', 'robots', 'settings'];
     /** Features whose items an admin can exclude one by one, and those item types. */
     private const ITEM_TYPES = [
         'store'         => ['group'],
@@ -35,6 +35,7 @@ final class Admin
         return $this->nav($tab) . $notice . match ($tab) {
             'sources'  => $this->sources(),
             'custom'   => $this->custom(),
+            'robots'   => $this->robots(),
             'settings' => $this->settings(),
             default    => $this->dashboard(),
         };
@@ -100,6 +101,33 @@ final class Admin
                 Store::saveCustom($rows, $patterns);
                 return $this->alert('success', $this->t('saved'));
 
+            case 'robots':
+                $path = Robots::path(Runner::rootDir(), Runner::systemUrl());
+                if ($path === null) {
+                    return $this->alert('danger', $this->t('robots_no_path'));
+                }
+                $s = Store::settings();
+                $auto = isset($_POST['robots_auto']);
+                $url = Runner::publicUrls($s)[0];
+                $text = str_replace("\r\n", "\n", (string) ($_POST['robots'] ?? ''));
+                if ($auto) {
+                    $text = Robots::withSitemap($text, $url, $s['robots_added'] ?? '');
+                }
+                try {
+                    if ($text !== '' || is_file($path)) {
+                        Robots::save($path, $text);
+                    }
+                } catch (\RuntimeException $e) {
+                    $this->draft = ['robots' => $text];
+                    return $this->alert('danger', $this->t('robots_write_failed') . ' ' . self::e($e->getMessage()));
+                }
+                Store::saveSettings([
+                    'robots_auto'   => $auto ? '1' : '0',
+                    'robots_added'  => $auto ? $url : ($s['robots_added'] ?? ''),
+                    'robots_status' => Runner::robotsStatus(Runner::publicUrls($s)),
+                ]);
+                return $this->alert('success', $this->t('saved'));
+
             case 'settings':
                 $name = (string) ($_POST['static_filename'] ?? '');
                 if (!preg_match(StaticWriter::NAME, $name)) {
@@ -143,7 +171,8 @@ final class Admin
         }
         $robots = $s['robots_status'] ?? '';
         if ($robots !== '' && $robots !== 'ok') {
-            $h .= $this->alert('warning', $this->t('robots_' . $robots) . '<br><code>Sitemap: ' . self::e($urls[0]) . '</code>');
+            $h .= $this->alert('warning', $this->t('robots_' . $robots) . '<br><code>Sitemap: ' . self::e($urls[0]) . '</code><br>'
+                . '<a href="' . self::e($this->link . '&tab=robots') . '">' . $this->t('robots_tab_hint') . '</a>');
         }
 
         $h .= $this->form('generate', '<button type="submit" class="btn btn-primary">' . $this->t('generate_now') . '</button>');
@@ -228,6 +257,24 @@ final class Admin
             . '<button type="submit" class="btn btn-primary">' . $this->t('save') . '</button>');
     }
 
+    private function robots(): string
+    {
+        $path = Robots::path(Runner::rootDir(), Runner::systemUrl());
+        if ($path === null) {
+            return $this->alert('warning', $this->t('robots_no_path'));
+        }
+        $s = Store::settings();
+        $text = $this->draft['robots'] ?? Robots::read($path);
+        $line = 'Sitemap: ' . Runner::publicUrls($s)[0];
+        return $this->form('robots',
+            '<p>' . $this->t('robots_intro') . ' <code>' . self::e($path) . '</code></p>'
+            . (is_file($path) ? '' : '<p class="text-warning">' . $this->t(in_array($s['robots_status'] ?? '', ['', 'absent'], true) ? 'robots_new' : 'robots_virtual') . '</p>')
+            . '<textarea class="form-control" name="robots" rows="12" style="font-family:monospace">' . self::e($text) . '</textarea>'
+            . '<div class="checkbox"><label><input type="checkbox" name="robots_auto" value="1"' . (($s['robots_auto'] ?? '0') === '1' ? ' checked' : '') . '> '
+            . $this->t('robots_auto') . ' <code>' . self::e($line) . '</code></label></div>'
+            . '<button type="submit" class="btn btn-primary">' . $this->t('save') . '</button>');
+    }
+
     private function settings(): string
     {
         $s = Store::settings();
@@ -256,7 +303,7 @@ final class Admin
         foreach (self::TABS as $tab) {
             $h .= '<li' . ($tab === $active ? ' class="active"' : '') . '><a href="' . self::e($this->link . '&tab=' . $tab) . '">' . $this->t('tab_' . $tab) . '</a></li>';
         }
-        return $h . '</ul>';
+        return $h . '<li class="pull-right"><span class="text-muted" style="display:block;padding:10px 15px">Sitemap Manager v' . Runner::VERSION . '</span></li></ul>';
     }
 
     private function form(string $action, string $body): string

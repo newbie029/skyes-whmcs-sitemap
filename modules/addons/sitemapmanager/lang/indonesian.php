@@ -5,6 +5,7 @@ $_ADDONLANG = [
     'tab_dashboard' => 'Dashboard',
     'tab_sources' => 'Sumber',
     'tab_custom' => 'URL kustom & pengecualian',
+    'tab_robots' => 'robots.txt',
     'tab_settings' => 'Pengaturan',
 
     'feature' => 'Fitur',
@@ -37,6 +38,14 @@ $_ADDONLANG = [
     'warn_static_not_writable' => 'Folder WHMCS tidak bisa ditulis, jadi sitemap disajikan dalam mode dinamis.',
     'robots_missing' => 'robots.txt belum memuat sitemap. Tambahkan baris ini ke robots.txt:',
     'robots_unreachable' => 'robots.txt tidak bisa diambil. Pastikan file itu memuat baris ini:',
+    'robots_absent' => 'robots.txt belum ada. Buat file itu dengan baris ini:',
+    'robots_tab_hint' => 'Atau biarkan Sitemap Manager mengelola robots.txt untuk Anda.',
+    'robots_intro' => 'Edit robots.txt domain Anda. File:',
+    'robots_new' => 'File ini belum ada. Menyimpan akan membuatnya.',
+    'robots_virtual' => 'Tidak ada file robots.txt di sini, tetapi domain Anda sudah menyajikan robots.txt (misalnya dari WordPress). Menyimpan akan membuat file yang menggantikannya. Mode otomatis tidak akan membuatnya.',
+    'robots_auto' => 'Tambahkan baris sitemap secara otomatis (saat disimpan dan setiap generate):',
+    'robots_no_path' => 'robots.txt berada di luar folder WHMCS dan lokasinya tidak bisa ditentukan. Edit secara manual.',
+    'robots_write_failed' => 'robots.txt tidak bisa disimpan.',
 
     'log' => 'Riwayat proses',
     'log_time' => 'Waktu',
@@ -67,4 +76,5 @@ $_ADDONLANG = [
     'csrf_unavailable' => 'Tidak ada yang disimpan: pengecekan CSRF WHMCS tidak tersedia.',
     'csrf_failed' => 'Tidak ada yang disimpan: token keamanan tidak valid. Muat ulang halaman lalu coba lagi.',
     'warn_stale_static' => 'File sitemap statis lama tidak bisa dihapus dari folder WHMCS dan mungkin masih disajikan. Hapus secara manual.',
+    'warn_robots_not_writable' => 'Baris sitemap tidak bisa ditambahkan ke robots.txt secara otomatis. Pastikan file itu bisa ditulis.',
 ];

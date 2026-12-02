@@ -10,7 +10,7 @@ require $lib . '/autoload.php';
 use SitemapManager\CustomUrls;
 use SitemapManager\Features;
 use SitemapManager\Generator;
-use SitemapManager\Runner;
+use SitemapManager\Robots;
 use SitemapManager\SitemapBuilder;
 use SitemapManager\SourceProvider;
 use SitemapManager\StaticWriter;
@@ -244,9 +244,26 @@ check(StaticWriter::publish($dir, 'dynamic', [], ['sitemap.xml', 'sitemap-kb.xml
 array_map('unlink', glob("$dir/*"));
 rmdir($dir);
 
-// --- robots.txt parsing
-check(Runner::robotsListsSitemap("User-agent: *\nSitemap: {$base}sitemap.xml\n", ["{$base}sitemap.xml"]), 'robots lists sitemap');
-check(!Runner::robotsListsSitemap("User-agent: *\n# Sitemap: {$base}sitemap.xml\n", ["{$base}sitemap.xml"]), 'commented line ignored');
+// --- robots.txt
+$map = "{$base}sitemap.xml";
+check(Robots::listsSitemap("User-agent: *\nSitemap: $map\n", [$map]), 'robots lists sitemap');
+check(!Robots::listsSitemap("User-agent: *\n# Sitemap: $map\n", [$map]), 'commented line ignored');
+check(Robots::path('/var/www/html', 'https://example.com/') === '/var/www/html/robots.txt', 'robots path at domain root');
+check(Robots::path('/var/www/html/billing/', $base) === '/var/www/html/robots.txt', 'robots path above a subfolder install');
+check(Robots::path('/home/u/whmcs', $base) === null, 'robots path unknown when folder and URL path differ');
+check(Robots::withSitemap('', $map) === "User-agent: *\nAllow: /\n\nSitemap: $map\n", 'empty robots gets allow-all plus sitemap');
+$own = "User-agent: *\nDisallow: /private/\n";
+check(Robots::withSitemap($own, $map) === $own . "\nSitemap: $map\n", 'sitemap appended, existing rules kept');
+check(Robots::withSitemap($own . "Sitemap: $map\n", $map) === $own . "Sitemap: $map\n", 'already listed: unchanged');
+$old = "{$base}index.php?m=sitemapmanager&file=sitemap.xml";
+$moved = Robots::withSitemap($own . "Sitemap: $old\nSitemap: https://example.com/other.xml\n", $map, $old);
+check(!str_contains($moved, $old) && str_contains($moved, 'other.xml') && str_contains($moved, "Sitemap: $map"), 'old own line replaced, foreign sitemap kept');
+$dir = sys_get_temp_dir() . '/smrobots-' . bin2hex(random_bytes(4));
+mkdir($dir);
+Robots::save("$dir/robots.txt", 'x');
+check(Robots::read("$dir/robots.txt") === 'x' && Robots::read("$dir/none.txt") === '' && glob("$dir/.*.tmp") === [], 'robots save + read');
+unlink("$dir/robots.txt");
+rmdir($dir);
 
 // --- Language files: same keys, and every key the admin page uses exists
 $load = function (string $file): array {
@@ -259,15 +276,15 @@ $id = $load(__DIR__ . '/../modules/addons/sitemapmanager/lang/indonesian.php');
 check(array_keys($en) == array_keys($id) && !array_diff_key($en, $id) && !array_diff_key($id, $en), 'english/indonesian keys match');
 $admin = file_get_contents($lib . '/Admin.php');
 preg_match_all("/->t\\('([a-z_]+)'\\)/", $admin, $m);
-$needed = array_merge($m[1], ['reason_domain_disabled', 'warn_static_not_writable', 'warn_stale_static', 'robots_missing', 'robots_unreachable',
-    'mode_static', 'mode_dynamic', 'status_success', 'status_failed']);
+$needed = array_merge($m[1], ['reason_domain_disabled', 'warn_static_not_writable', 'warn_stale_static', 'warn_robots_not_writable',
+    'robots_missing', 'robots_absent', 'robots_unreachable', 'robots_new', 'robots_virtual', 'mode_static', 'mode_dynamic', 'status_success', 'status_failed']);
 foreach (array_keys(Features::ALL) as $k) {
     $needed[] = 'feature_' . $k;
 }
 foreach (array_keys(Features::SUB) as $k) {
     $needed[] = 'sub_' . $k;
 }
-foreach (['dashboard', 'sources', 'custom', 'settings'] as $k) {
+foreach (['dashboard', 'sources', 'custom', 'robots', 'settings'] as $k) {
     $needed[] = 'tab_' . $k;
 }
 $missing = array_diff(array_unique($needed), array_keys($en));

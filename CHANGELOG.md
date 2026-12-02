@@ -4,6 +4,17 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-03
+
+### Added
+
+- robots.txt tab: edit the domain's robots.txt from the admin page, and optionally keep the sitemap line in it automatically (on save and on every generation).
+- The module version is shown on the admin page.
+
+### Changed
+
+- The dashboard says when robots.txt does not exist at all, instead of "does not list the sitemap".
+
 ## [1.0.2] - 2026-12-03
 
 ### Fixed

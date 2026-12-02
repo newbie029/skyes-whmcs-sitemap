@@ -5,6 +5,7 @@ $_ADDONLANG = [
     'tab_dashboard' => 'Dashboard',
     'tab_sources' => 'Sources',
     'tab_custom' => 'Custom URLs & exclusions',
+    'tab_robots' => 'robots.txt',
     'tab_settings' => 'Settings',
 
     'feature' => 'Feature',
@@ -37,6 +38,14 @@ $_ADDONLANG = [
     'warn_static_not_writable' => 'The WHMCS folder is not writable, so the sitemap is served in dynamic mode.',
     'robots_missing' => 'robots.txt does not list the sitemap. Add this line to robots.txt:',
     'robots_unreachable' => 'robots.txt could not be fetched. Make sure it contains this line:',
+    'robots_absent' => 'robots.txt does not exist. Create it with this line:',
+    'robots_tab_hint' => 'Or let Sitemap Manager manage robots.txt for you.',
+    'robots_intro' => 'Edit the robots.txt of your domain. File:',
+    'robots_new' => 'This file does not exist yet. Saving creates it.',
+    'robots_virtual' => 'There is no robots.txt file here, but your domain already serves one (for example from WordPress). Saving creates a file that replaces it. Automatic mode will not create it.',
+    'robots_auto' => 'Add the sitemap line automatically (on save and on every generation):',
+    'robots_no_path' => 'robots.txt is outside the WHMCS folder and could not be located. Edit it by hand.',
+    'robots_write_failed' => 'robots.txt could not be saved.',
 
     'log' => 'Recent runs',
     'log_time' => 'Time',
@@ -67,4 +76,5 @@ $_ADDONLANG = [
     'csrf_unavailable' => 'Nothing saved: the WHMCS CSRF check is not available.',
     'csrf_failed' => 'Nothing saved: the security token is invalid. Reload the page and try again.',
     'warn_stale_static' => 'Old static sitemap files could not be deleted from the WHMCS folder and may still be served. Delete them by hand.',
+    'warn_robots_not_writable' => 'The sitemap line could not be added to robots.txt automatically. Check that the file is writable.',
 ];
