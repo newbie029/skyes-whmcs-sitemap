@@ -4,6 +4,8 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-02
+
 ### Fixed
 
 - Priorities with more than two decimals (e.g. `0.125`) are rejected instead of breaking the custom URL save.
