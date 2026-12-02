@@ -138,8 +138,8 @@ final class Admin
         }
         $h .= '</table>';
 
-        if (($s['warning'] ?? '') !== '') {
-            $h .= $this->alert('warning', $this->t($s['warning']));
+        foreach (array_filter(explode(',', $s['warning'] ?? '')) as $warning) {
+            $h .= $this->alert('warning', $this->t($warning));
         }
         $robots = $s['robots_status'] ?? '';
         if ($robots !== '' && $robots !== 'ok') {

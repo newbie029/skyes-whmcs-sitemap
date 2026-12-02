@@ -91,6 +91,8 @@ $sets = $b->urlsets([['loc' => $base . 'x', 'priority' => '0.85'], ['loc' => $ba
 check(str_contains($sets[0], '<priority>0.85</priority>') && !str_contains($sets[0], '1e-1') && str_contains($sets[0], '<priority>1</priority>'),
     'priority written as given, exponent form rejected');
 check(wellFormed($sets[0], 'urlset'), 'priority output valid against XSD');
+check(SitemapBuilder::validPriority('1.00') && !SitemapBuilder::validPriority('0.125') && !SitemapBuilder::validPriority('1.000'),
+    'priority fits the 4-character custom URL column');
 check(SitemapBuilder::w3c('not a date') === null && SitemapBuilder::w3c('') === null && SitemapBuilder::w3c(null) === null, 'w3c rejects junk');
 check($b->urlsets([]) === [], 'no urls, no files');
 
@@ -109,6 +111,9 @@ check(!$filter->excludes(['type' => 'product', 'id' => 6, 'loc' => $base . 'x'])
 check($filter->excludes(['loc' => $base . 'store/legacy/old-plan']), 'exclude by path wildcard');
 check($filter->excludes(['loc' => $base . 'contact.php']), 'exclude by full URL');
 check(!$filter->excludes(['loc' => $base . 'store/new']), 'non-matching kept');
+$sub = new UrlFilter([], ['/store/legacy/*'], '/billing/');
+check($sub->excludes(['loc' => $base . 'store/legacy/old-plan']), 'pattern relative to the WHMCS folder matches');
+check(!$sub->excludes(['loc' => $base . 'store/new']), 'relative pattern keeps non-matching URLs');
 
 // --- CustomUrls
 [$rows, $errors] = CustomUrls::parse("# comment\n{$base}promo,0.9,weekly\n{$base}a\n\nhttps://evil.com/x\nftp://example.com/billing/f\n{$base}b,5\n{$base}c,,often\n{$base}has space", $base);

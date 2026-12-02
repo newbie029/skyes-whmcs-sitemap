@@ -116,7 +116,7 @@ final class WhmcsSources implements SourceProvider
         foreach ($rows as $a) {
             yield [
                 'type' => 'announcement', 'id' => $a->id, 'label' => $a->title,
-                'lastmod' => $a->updated_at ?: $a->date,
+                'lastmod' => SitemapBuilder::w3c($a->updated_at) !== null ? $a->updated_at : $a->date, // zero dates fall back too
                 'loc'  => $this->route('announcement-view', $a->id, $this->slug($a->title)), // VERIFY
             ];
         }

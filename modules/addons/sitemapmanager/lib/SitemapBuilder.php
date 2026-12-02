@@ -78,7 +78,8 @@ final class SitemapBuilder
     public static function validPriority(mixed $p): bool
     {
         // A decimal from 0.0 to 1.0 as written, so it can go into the XML unchanged (no rounding, no "1e-1").
-        return (is_string($p) || is_int($p) || is_float($p)) && preg_match('/^(0(\.\d+)?|1(\.0+)?)$/', (string) $p) === 1;
+        // At most two decimals: the custom URL priority column holds 4 characters.
+        return (is_string($p) || is_int($p) || is_float($p)) && preg_match('/^(0(\.\d{1,2})?|1(\.0{1,2})?)$/', (string) $p) === 1;
     }
 
     private function entry(array $url): string

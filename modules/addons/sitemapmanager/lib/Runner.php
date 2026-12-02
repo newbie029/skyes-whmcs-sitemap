@@ -74,24 +74,24 @@ final class Runner
             $generator = new Generator(new WhmcsSources($sys, Store::customRows()), new SitemapBuilder());
             $result = $generator->run(
                 $settings,
-                new UrlFilter(Store::excludedKeys(), Store::patterns()),
+                new UrlFilter(Store::excludedKeys(), Store::patterns(), (string) parse_url($sys, PHP_URL_PATH)),
                 $childLoc,
                 self::indexName($settings),
             );
             $counts = $result['counts'];
 
-            $warning = StaticWriter::publish(
+            $warnings = array_filter([$warning, StaticWriter::publish(
                 self::rootDir(),
                 $mode,
                 $result['files'],
                 $previous,
                 fn (array $owned) => Store::saveSettings(['static_files' => json_encode($owned)]),
-            ) ?? $warning;
+            )]);
             Store::replaceCache($result['files']);
             $settings['effective_mode'] = $mode;
             Store::saveSettings([
                 'effective_mode' => $mode,
-                'warning'        => $warning ?? '',
+                'warning'        => implode(',', $warnings), // comma-separated lang keys
                 'skipped'        => json_encode($result['skipped']),
                 'robots_status'  => self::robotsStatus(self::publicUrls($settings)),
             ]);
